@@ -10,3 +10,5 @@ stb_image_write.o: deps/stb_image_write.c deps/stb_image_write.h
 	echo "Compiling $@"
 	clang -c deps/stb_image_write.c -o stb_image_write.o
 
+hello:
+	echo "Hello There!"
