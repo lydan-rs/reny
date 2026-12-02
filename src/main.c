@@ -1,71 +1,67 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include "../deps/stb_image_write.h"
-#include "../deps/cglm/include/cglm/cglm.h" // IWYU pragma: keep
+#include "cglm/cglm.h"
+#include "framebuffer.h"
+#include "ray.h"
+
 
 const int HEIGHT = 480;
 const int WIDTH = 640;
 
 typedef struct {
-	vec3 *pixels;
-	size_t width;
-	size_t height;
-} FrameBuffer;
-
-FrameBuffer init_frame_buffer(size_t width, size_t height) {
-	FrameBuffer buf = {};
-
-	buf.width = WIDTH;
-	buf.height = HEIGHT;
-	buf.pixels = calloc(sizeof(vec3), WIDTH*HEIGHT);
-	assert(buf.pixels != NULL);
-
-	return buf;
-}
-
-int write_frame_buffer(FrameBuffer *buffer, const char* filename) {
-	assert(buffer != NULL);
-
-	size_t line_char_count = buffer->width * 3;
-	size_t char_count = buffer->height * line_char_count;
-	
-	unsigned char *data = calloc(sizeof(unsigned char), char_count);
-
-	for (int y=0; y<HEIGHT; y++) {
-		for (int x=0; x<WIDTH; x++) {
-			int pidx = (y*WIDTH)+x;
-			int didx = pidx*3;
-			vec3 pixel = {}; 
-			glm_vec3_copy(buffer->pixels[pidx], pixel);
-			data[didx+0] = (unsigned char)(fmin(1, pixel[0]) * 255.999);
-			data[didx+1] = (unsigned char)(fmin(1, pixel[1]) * 255.999);
-			data[didx+2] = (unsigned char)(fmin(1, pixel[2]) * 255.999);
-		}
-	}
-
-	stbi_flip_vertically_on_write(1);
-	int success = stbi_write_png(filename, buffer->width, buffer->height, 
-			3, data, (sizeof(unsigned char) * line_char_count));
-	return success;
-}
+	vec3 position;
+	float fov;
+} Camera;
 
 int main(int argc, char *argv[])
 {
+	Camera camera = {
+		.position = {0.0, 0.0, 5.0}, 
+		.fov = 170.0,
+	};
 
 	FrameBuffer buffer = init_frame_buffer(WIDTH, HEIGHT);
+	Ray *rays = calloc(sizeof(Ray), WIDTH*HEIGHT);
+
+	float z = 1.0/(2.0 * tan(camera.fov/2 * M_PI/180.0)); 
+	printf("z value: %f\n", z);
 
 	size_t width = buffer.width;
 	size_t height = buffer.height;
 	for (size_t y=0; y<height; y++) {
 		for (size_t x=0; x<width; x++) {
 			size_t idx = (y*width)+x;
-			vec3 pixel = {
-				(float)x / (width-1),
-				(float)y / (height-1),
-				0.0
+			vec3 direction = {
+				((float)x / (width-1)) - 0.5,
+				(((float)y / (height-1)) -0.5) * ((float)height/width),
+				-z,
 			};
-			glm_vec3_copy(pixel, buffer.pixels[idx]);
+			glm_vec3_normalize(direction);
+			glm_vec3_copy(direction, rays[idx].direction);
+			glm_vec3_copy(camera.position, rays[idx].origin);
+			// Ray ray = {};
+			// glm_vec3_copy(direction, ray.direction);
+			// glm_vec3_copy(camera.position, ray.origin);
+			// rays[idx] = ray;
+		}
+	}
+
+	for (size_t y=0; y<height; y++) {
+		for (size_t x=0; x<width; x++) {
+			size_t idx = (y*width)+x;
+			// vec3 pixel = {
+			// 	(float)x / (width-1),
+			// 	(float)y / (height-1),
+			// 	0.0
+			// };
+			vec3 pixel = {1,1,1};
+			vec3 cam_dir = {0.0, 0.0, -1.0};
+			float dot = glm_vec3_dot(cam_dir, rays[idx].direction);
+			// float dot = glm_vec3_dot(cam_dir, cam_dir);
+			glm_vec3_scale(pixel, dot, buffer.pixels[idx]);
+			// glm_vec3_scale(pixel, dot, pixel);
+			// glm_vec3_copy(pixel, buffer.pixels[idx]);
 		}
 	}
 
