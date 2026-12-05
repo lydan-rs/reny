@@ -17,8 +17,8 @@ typedef struct {
 int main(int argc, char *argv[])
 {
 	Camera camera = {
-		.position = {0.0, 0.0, 5.0}, 
-		.fov = 170.0,
+		.position = {0.0, 0.0, 5.0},
+		.fov = 90.0,
 	};
 
 	FrameBuffer buffer = init_frame_buffer(WIDTH, HEIGHT);
@@ -40,32 +40,30 @@ int main(int argc, char *argv[])
 			glm_vec3_normalize(direction);
 			glm_vec3_copy(direction, rays[idx].direction);
 			glm_vec3_copy(camera.position, rays[idx].origin);
-			// Ray ray = {};
-			// glm_vec3_copy(direction, ray.direction);
-			// glm_vec3_copy(camera.position, ray.origin);
-			// rays[idx] = ray;
 		}
 	}
+
+	float radius = 1.0;
+	vec3 c = GLM_VEC3_ZERO_INIT;
 
 	for (size_t y=0; y<height; y++) {
 		for (size_t x=0; x<width; x++) {
 			size_t idx = (y*width)+x;
-			// vec3 pixel = {
-			// 	(float)x / (width-1),
-			// 	(float)y / (height-1),
-			// 	0.0
-			// };
-			vec3 pixel = {1,1,1};
-			vec3 cam_dir = {0.0, 0.0, -1.0};
-			float dot = glm_vec3_dot(cam_dir, rays[idx].direction);
-			// float dot = glm_vec3_dot(cam_dir, cam_dir);
-			glm_vec3_scale(pixel, dot, buffer.pixels[idx]);
-			// glm_vec3_scale(pixel, dot, pixel);
-			// glm_vec3_copy(pixel, buffer.pixels[idx]);
+			vec3 pixel = {0.25,0.25,0.25};
+			Ray ray = rays[idx];
+			HitPoint hit = {};
+			bool hit_sphere = ray_sphere_intersect(ray.origin, 
+					ray.direction, c, radius, &hit);
+			if (hit_sphere) {
+				glm_vec3_copy(hit.normal, pixel);
+				glm_vec3_clamp(pixel, 0.0, 1.0);
+			}
+			glm_vec3_copy(pixel, buffer.pixels[idx]);
 		}
 	}
 
-	int success = write_frame_buffer(&buffer, "img_from_buffer.png");
+	// TODO: Explore color space transforms.
+	int success = write_frame_buffer(&buffer, "sphere_normal.png");
 	if (success > 0) {
 		printf("Imaged Rendered Successfully!\n");
 	} else {
