@@ -1,16 +1,36 @@
 #include "ray.h"
 
-void ray_at(Ray ray, float t, vec3 out_point) {
-	glm_vec3_scale(ray.direction, t, out_point);
-	glm_vec3_add(ray.origin, out_point, out_point);
+RayBuffer create_ray_buffer(size_t count) {
+	RayBuffer rays= {};
+	rays.count = count;
+	rays.origin = calloc(sizeof(vec3s), count);
+	rays.direction = calloc(sizeof(vec3s), count);
+	return rays;
+}
+
+
+void destroy_ray_buffer(RayBuffer* buf) {
+	free(buf->origin);
+	buf->origin = NULL;
+	free(buf->direction);
+	buf->direction = NULL;
+	buf->count = 0;
+	buf = NULL;
+}
+
+vec3s ray_at(vec3s origin, vec3s direction, float t){
+	vec3s out_point = {0,0,0};
+	out_point = glms_vec3_scale(direction, t);
+	out_point = glms_vec3_add(origin, out_point);
+	return out_point;
 }
 
 // Uses geometric technique from Realtime-Rendering Fourth Edition.
-bool ray_sphere_intersect(vec3 o, vec4 d, vec3 c, float r, HitPoint *hit) {
-	vec3 l = {};
-	glm_vec3_sub(c, o, l);
-	const float s = glm_vec3_dot(l, d);
-	const float l2 = glm_vec3_dot(l, l);
+bool ray_sphere_intersect(vec3s o, vec3s d, vec3s c, float r, HitPoint *hit) {
+	vec3s l = {0,0,0};
+	l = glms_vec3_sub(c, o);
+	const float s = glms_vec3_dot(l, d);
+	const float l2 = glms_vec3_dot(l, l);
 	const float r2 = r*r;
 	if (s<0 && l2>r2) { return false; }
 
@@ -26,14 +46,13 @@ bool ray_sphere_intersect(vec3 o, vec4 d, vec3 c, float r, HitPoint *hit) {
 			t = s+q;
 		}
 
-		vec3 p = {};
-		glm_vec3_scale(d, t, p);
-		glm_vec3_add(p, o, p);
-		vec3 n = {};
-		glm_vec3_normalize_to(p, n);
+		vec3s p = {};
+		p = glms_vec3_scale(d, t);
+		p = glms_vec3_add(p, o);
+		vec3s n = glms_vec3_normalize(p);
 		
-		glm_vec3_copy(p, hit->position);
-		glm_vec3_copy(n, hit->normal);
+		hit->position = p;
+		hit->normal = n;
 	}
 
 	return true;

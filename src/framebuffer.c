@@ -3,17 +3,24 @@
 #include <math.h>
 #include <stdlib.h>
 
-FrameBuffer init_frame_buffer(size_t width, size_t height) {
+FrameBuffer create_frame_buffer(size_t width, size_t height) {
 	FrameBuffer buf = {};
 
 	buf.width = width;
 	buf.height = height;
-	buf.pixels = calloc(sizeof(vec3), width*height);
+	buf.pixels = calloc(sizeof(vec3s), width*height);
 	assert(buf.pixels != NULL);
 
 	return buf;
 }
 
+void destroy_frame_buffer(FrameBuffer* buf) {
+	free(buf->pixels);
+	buf->width = 0;
+	buf->height = 0;
+	buf->pixels = NULL;
+	buf = NULL;
+}
 
 int write_frame_buffer(FrameBuffer *buffer, const char* filename) {
 	assert(buffer != NULL);
@@ -30,11 +37,10 @@ int write_frame_buffer(FrameBuffer *buffer, const char* filename) {
 		for (int x=0; x<w; x++) {
 			int pidx = (y*w)+x;
 			int didx = pidx*3;
-			vec3 pixel = {}; 
-			glm_vec3_copy(buffer->pixels[pidx], pixel);
-			data[didx+0] = (unsigned char)(fmin(1, pixel[0]) * 255.999);
-			data[didx+1] = (unsigned char)(fmin(1, pixel[1]) * 255.999);
-			data[didx+2] = (unsigned char)(fmin(1, pixel[2]) * 255.999);
+			vec3s pixel = buffer->pixels[pidx]; 
+			data[didx+0] = (unsigned char)(fmin(1, pixel.r) * 255.999);
+			data[didx+1] = (unsigned char)(fmin(1, pixel.g) * 255.999);
+			data[didx+2] = (unsigned char)(fmin(1, pixel.b) * 255.999);
 		}
 	}
 
