@@ -56,6 +56,8 @@ int main(int argc, char *argv[])
 			bool hit_sphere = ray_sphere_intersect(o,	d, c, radius, &hit);
 			if (hit_sphere) {
 				pixel = hit.normal;
+				pixel = glms_vec3_adds(pixel, 1.0f);
+				pixel = glms_vec3_scale(pixel, 0.5f);
 				pixel = glms_vec3_clamp(pixel, 0.0, 1.0);
 			}
 			frame_buffer.pixels[idx] = pixel;
